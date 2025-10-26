@@ -151,6 +151,10 @@ Record robot motions by manually moving the arm with torque disabled, then repla
 
 Visual flow-based programming interface for robot control.
 
+<p align="center">
+  <img src="node-red.png" alt="Node-RED Dashboard" width="700"/>
+</p>
+
 **Setup:**
 1. Import `so101_node_red_flow_updated.json` into Node-RED
 2. Access dashboard at `http://localhost:1880/ui`
