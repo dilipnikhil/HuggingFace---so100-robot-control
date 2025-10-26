@@ -1,0 +1,5 @@
+I have a so101 robot arm. I want to control this using a node-red automation tool. Help me create a simple workflow that tests a basic small movement on the arm.
+Node red already has the UI, so do not create any server. Just create the files and use that to call from the background.
+Install the python dependencies and go throuhg the lerobot folder to understand which python file you can use to design such backend.If you need 
+conifrmation on what exaactly to do at any point ask me, or suggest me. the node-red ui is already present. so create a flow in .json file that can be 
+fed to the node-red and i can start doing my stuff. use port ACM0. Dont create any readMe files for now.

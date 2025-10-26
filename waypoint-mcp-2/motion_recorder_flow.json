@@ -1,0 +1,651 @@
+[
+    {
+        "id": "motion_recorder_tab",
+        "type": "tab",
+        "label": "Motion Recorder",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "ui_group_recorder",
+        "type": "ui_group",
+        "name": "Motion Recording",
+        "tab": "ui_tab_main",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "ui_group_playback",
+        "type": "ui_group",
+        "name": "Motion Playback",
+        "tab": "ui_tab_main",
+        "order": 2,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "ui_tab_main",
+        "type": "ui_tab",
+        "name": "Robot Control",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "start_recording_btn",
+        "type": "ui_button",
+        "z": "motion_recorder_tab",
+        "name": "",
+        "group": "ui_group_recorder",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "🔴 Start Recording",
+        "tooltip": "Start recording robot motion",
+        "color": "",
+        "bgcolor": "#ff6b6b",
+        "className": "",
+        "icon": "",
+        "payload": "start_recording",
+        "payloadType": "str",
+        "topic": "motion_command",
+        "topicType": "str",
+        "x": 140,
+        "y": 80,
+        "wires": [
+            [
+                "motion_controller"
+            ]
+        ]
+    },
+    {
+        "id": "record_waypoint_btn",
+        "type": "ui_button",
+        "z": "motion_recorder_tab",
+        "name": "",
+        "group": "ui_group_recorder",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "📍 Record Waypoint",
+        "tooltip": "Record current position as waypoint",
+        "color": "",
+        "bgcolor": "#4ecdc4",
+        "className": "",
+        "icon": "",
+        "payload": "record_waypoint",
+        "payloadType": "str",
+        "topic": "motion_command",
+        "topicType": "str",
+        "x": 160,
+        "y": 120,
+        "wires": [
+            [
+                "motion_controller"
+            ]
+        ]
+    },
+    {
+        "id": "stop_recording_btn",
+        "type": "ui_button",
+        "z": "motion_recorder_tab",
+        "name": "",
+        "group": "ui_group_recorder",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "🛑 Stop Recording",
+        "tooltip": "Stop recording and save motion",
+        "color": "",
+        "bgcolor": "#45b7d1",
+        "className": "",
+        "icon": "",
+        "payload": "stop_recording",
+        "payloadType": "str",
+        "topic": "motion_command",
+        "topicType": "str",
+        "x": 150,
+        "y": 160,
+        "wires": [
+            [
+                "motion_controller"
+            ]
+        ]
+    },
+    {
+        "id": "recording_name_input",
+        "type": "ui_text_input",
+        "z": "motion_recorder_tab",
+        "name": "",
+        "label": "Recording Name",
+        "tooltip": "Optional name for the recording",
+        "group": "ui_group_recorder",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "mode": "text",
+        "delay": 300,
+        "topic": "recording_name",
+        "sendOnBlur": true,
+        "className": "",
+        "topicType": "str",
+        "x": 160,
+        "y": 200,
+        "wires": [
+            [
+                "store_recording_name"
+            ]
+        ]
+    },
+    {
+        "id": "store_recording_name",
+        "type": "change",
+        "z": "motion_recorder_tab",
+        "name": "Store Recording Name",
+        "rules": [
+            {
+                "t": "set",
+                "p": "recording_name",
+                "pt": "flow",
+                "to": "payload",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 380,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "motion_controller",
+        "type": "function",
+        "z": "motion_recorder_tab",
+        "name": "Motion Controller",
+        "func": "const { spawn } = require('child_process');\n\n// Get recording name from flow context\nconst recordingName = flow.get('recording_name') || '';\nconst command = msg.payload;\n\nlet pythonArgs = [];\nlet scriptPath = '/root/robot/waypoint-mcp-2/motion_recorder_cli.py';\n\n// Build command based on button pressed\nswitch(command) {\n    case 'start_recording':\n        pythonArgs = ['start_recording'];\n        if (recordingName) {\n            pythonArgs.push('--name', recordingName);\n        }\n        break;\n    case 'record_waypoint':\n        pythonArgs = ['record_waypoint'];\n        break;\n    case 'stop_recording':\n        pythonArgs = ['stop_recording'];\n        break;\n    case 'list_recordings':\n        pythonArgs = ['list_recordings'];\n        break;\n    default:\n        node.error('Unknown command: ' + command);\n        return;\n}\n\n// Execute Python script\nconst python = spawn('python3', [scriptPath, ...pythonArgs]);\n\nlet stdout = '';\nlet stderr = '';\n\npython.stdout.on('data', (data) => {\n    stdout += data.toString();\n});\n\npython.stderr.on('data', (data) => {\n    stderr += data.toString();\n});\n\npython.on('close', (code) => {\n    const timestamp = new Date().toISOString();\n    \n    if (code === 0) {\n        // Success\n        const result = {\n            status: 'success',\n            command: command,\n            output: stdout.trim(),\n            timestamp: timestamp\n        };\n        \n        node.send([result, null]);\n    } else {\n        // Error\n        const error = {\n            status: 'error',\n            command: command,\n            error: stderr.trim() || stdout.trim(),\n            code: code,\n            timestamp: timestamp\n        };\n        \n        node.send([null, error]);\n    }\n});\n\npython.on('error', (err) => {\n    const error = {\n        status: 'error',\n        command: command,\n        error: err.message,\n        timestamp: new Date().toISOString()\n    };\n    \n    node.send([null, error]);\n});",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 120,
+        "wires": [
+            [
+                "recording_status_display",
+                "debug_recording_success"
+            ],
+            [
+                "recording_error_display",
+                "debug_recording_error"
+            ]
+        ]
+    },
+    {
+        "id": "recording_status_display",
+        "type": "ui_text",
+        "z": "motion_recorder_tab",
+        "group": "ui_group_recorder",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Status:",
+        "format": "{{msg.output}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 640,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "recording_error_display",
+        "type": "ui_text",
+        "z": "motion_recorder_tab",
+        "group": "ui_group_recorder",
+        "order": 6,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Error:",
+        "format": "{{msg.error}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 640,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "debug_recording_success",
+        "type": "debug",
+        "z": "motion_recorder_tab",
+        "name": "Recording Success",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 670,
+        "y": 60,
+        "wires": []
+    },
+    {
+        "id": "debug_recording_error",
+        "type": "debug",
+        "z": "motion_recorder_tab",
+        "name": "Recording Error",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "list_recordings_btn",
+        "type": "ui_button",
+        "z": "motion_recorder_tab",
+        "name": "",
+        "group": "ui_group_playback",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "📁 List Recordings",
+        "tooltip": "Show available recordings",
+        "color": "",
+        "bgcolor": "#96ceb4",
+        "className": "",
+        "icon": "",
+        "payload": "list_recordings",
+        "payloadType": "str",
+        "topic": "motion_command",
+        "topicType": "str",
+        "x": 160,
+        "y": 300,
+        "wires": [
+            [
+                "list_recordings_controller"
+            ]
+        ]
+    },
+    {
+        "id": "list_recordings_controller",
+        "type": "function",
+        "z": "motion_recorder_tab",
+        "name": "List Recordings Controller",
+        "func": "const { spawn } = require('child_process');\nconst fs = require('fs');\nconst path = require('path');\n\n// List JSON files in recordings directory\nconst recordingsDir = '/root/robot/waypoint-mcp-2/recordings';\n\ntry {\n    if (!fs.existsSync(recordingsDir)) {\n        node.send({\n            status: 'info',\n            recordings: [],\n            message: 'No recordings directory found'\n        });\n        return;\n    }\n    \n    const files = fs.readdirSync(recordingsDir)\n        .filter(file => file.endsWith('.json'))\n        .map(file => {\n            const filePath = path.join(recordingsDir, file);\n            const stats = fs.statSync(filePath);\n            \n            try {\n                const content = JSON.parse(fs.readFileSync(filePath, 'utf8'));\n                return {\n                    name: content.name || file.replace('.json', ''),\n                    filename: file,\n                    waypoint_count: content.waypoint_count || 0,\n                    recorded_at: content.recorded_at || stats.mtime.toISOString(),\n                    size: stats.size\n                };\n            } catch (e) {\n                return {\n                    name: file.replace('.json', ''),\n                    filename: file,\n                    waypoint_count: 'Unknown',\n                    recorded_at: stats.mtime.toISOString(),\n                    size: stats.size,\n                    error: 'Invalid JSON'\n                };\n            }\n        })\n        .sort((a, b) => new Date(b.recorded_at) - new Date(a.recorded_at));\n    \n    node.send({\n        status: 'success',\n        recordings: files,\n        count: files.length\n    });\n    \n} catch (error) {\n    node.send({\n        status: 'error',\n        error: error.message,\n        recordings: []\n    });\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 300,
+        "wires": [
+            [
+                "recordings_dropdown_update",
+                "debug_list_recordings"
+            ]
+        ]
+    },
+    {
+        "id": "recordings_dropdown_update",
+        "type": "function",
+        "z": "motion_recorder_tab",
+        "name": "Update Recordings Dropdown",
+        "func": "if (msg.recordings && msg.recordings.length > 0) {\n    const options = msg.recordings.map(rec => ({\n        label: `${rec.name} (${rec.waypoint_count} waypoints)`,\n        value: rec.name\n    }));\n    \n    // Update dropdown options\n    msg.options = options;\n    msg.payload = options[0].value; // Select first recording by default\n    \n    return msg;\n} else {\n    msg.options = [{ label: 'No recordings available', value: '' }];\n    msg.payload = '';\n    return msg;\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 680,
+        "y": 300,
+        "wires": [
+            [
+                "recordings_dropdown"
+            ]
+        ]
+    },
+    {
+        "id": "recordings_dropdown",
+        "type": "ui_dropdown",
+        "z": "motion_recorder_tab",
+        "name": "",
+        "label": "Select Recording:",
+        "tooltip": "Choose recording to play",
+        "place": "Select recording...",
+        "group": "ui_group_playback",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "multiple": false,
+        "options": [],
+        "payload": "",
+        "topic": "selected_recording",
+        "topicType": "str",
+        "className": "",
+        "x": 940,
+        "y": 300,
+        "wires": [
+            [
+                "store_selected_recording"
+            ]
+        ]
+    },
+    {
+        "id": "store_selected_recording",
+        "type": "change",
+        "z": "motion_recorder_tab",
+        "name": "Store Selected Recording",
+        "rules": [
+            {
+                "t": "set",
+                "p": "selected_recording",
+                "pt": "flow",
+                "to": "payload",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 1180,
+        "y": 300,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "play_recording_btn",
+        "type": "ui_button",
+        "z": "motion_recorder_tab",
+        "name": "",
+        "group": "ui_group_playback",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "▶️ Play Recording",
+        "tooltip": "Play selected recording",
+        "color": "",
+        "bgcolor": "#28a745",
+        "className": "",
+        "icon": "",
+        "payload": "play_recording",
+        "payloadType": "str",
+        "topic": "motion_command",
+        "topicType": "str",
+        "x": 150,
+        "y": 380,
+        "wires": [
+            [
+                "play_recording_controller"
+            ]
+        ]
+    },
+    {
+        "id": "play_recording_controller",
+        "type": "function",
+        "z": "motion_recorder_tab",
+        "name": "Play Recording Controller",
+        "func": "const { spawn } = require('child_process');\n\n// Get selected recording from flow context\nconst selectedRecording = flow.get('selected_recording');\n\nif (!selectedRecording) {\n    node.send([null, {\n        status: 'error',\n        error: 'No recording selected. Please select a recording first.',\n        timestamp: new Date().toISOString()\n    }]);\n    return;\n}\n\n// Execute Python script to play recording\nconst scriptPath = '/root/robot/waypoint-mcp-2/motion_recorder_cli.py';\nconst python = spawn('python3', [scriptPath, 'play_recording', '--name', selectedRecording]);\n\nlet stdout = '';\nlet stderr = '';\n\npython.stdout.on('data', (data) => {\n    stdout += data.toString();\n});\n\npython.stderr.on('data', (data) => {\n    stderr += data.toString();\n});\n\npython.on('close', (code) => {\n    const timestamp = new Date().toISOString();\n    \n    if (code === 0) {\n        // Success\n        const result = {\n            status: 'success',\n            command: 'play_recording',\n            recording: selectedRecording,\n            output: stdout.trim(),\n            timestamp: timestamp\n        };\n        \n        node.send([result, null]);\n    } else {\n        // Error\n        const error = {\n            status: 'error',\n            command: 'play_recording',\n            recording: selectedRecording,\n            error: stderr.trim() || stdout.trim(),\n            code: code,\n            timestamp: timestamp\n        };\n        \n        node.send([null, error]);\n    }\n});\n\npython.on('error', (err) => {\n    const error = {\n        status: 'error',\n        command: 'play_recording',\n        recording: selectedRecording,\n        error: err.message,\n        timestamp: new Date().toISOString()\n    };\n    \n    node.send([null, error]);\n});",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 400,
+        "y": 380,
+        "wires": [
+            [
+                "playback_status_display",
+                "debug_playback_success"
+            ],
+            [
+                "playback_error_display",
+                "debug_playback_error"
+            ]
+        ]
+    },
+    {
+        "id": "playback_status_display",
+        "type": "ui_text",
+        "z": "motion_recorder_tab",
+        "group": "ui_group_playback",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Playback Status:",
+        "format": "{{msg.output}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 670,
+        "y": 360,
+        "wires": []
+    },
+    {
+        "id": "playback_error_display",
+        "type": "ui_text",
+        "z": "motion_recorder_tab",
+        "group": "ui_group_playback",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Playback Error:",
+        "format": "{{msg.error}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 670,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "debug_playback_success",
+        "type": "debug",
+        "z": "motion_recorder_tab",
+        "name": "Playback Success",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 670,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "debug_playback_error",
+        "type": "debug",
+        "z": "motion_recorder_tab",
+        "name": "Playback Error",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "debug_list_recordings",
+        "type": "debug",
+        "z": "motion_recorder_tab",
+        "name": "List Recordings",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "auto_list_on_startup",
+        "type": "inject",
+        "z": "motion_recorder_tab",
+        "name": "Auto-list on startup",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 2,
+        "topic": "",
+        "payload": "list_recordings",
+        "payloadType": "str",
+        "x": 170,
+        "y": 240,
+        "wires": [
+            [
+                "list_recordings_controller"
+            ]
+        ]
+    },
+    {
+        "id": "delete_recording_btn",
+        "type": "ui_button",
+        "z": "motion_recorder_tab",
+        "name": "",
+        "group": "ui_group_playback",
+        "order": 6,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "🗑️ Delete Recording",
+        "tooltip": "Delete selected recording",
+        "color": "",
+        "bgcolor": "#dc3545",
+        "className": "",
+        "icon": "",
+        "payload": "delete_recording",
+        "payloadType": "str",
+        "topic": "motion_command",
+        "topicType": "str",
+        "x": 160,
+        "y": 460,
+        "wires": [
+            [
+                "delete_recording_controller"
+            ]
+        ]
+    },
+    {
+        "id": "delete_recording_controller",
+        "type": "function",
+        "z": "motion_recorder_tab",
+        "name": "Delete Recording Controller",
+        "func": "const fs = require('fs');\nconst path = require('path');\n\n// Get selected recording from flow context\nconst selectedRecording = flow.get('selected_recording');\n\nif (!selectedRecording) {\n    node.send([null, {\n        status: 'error',\n        error: 'No recording selected. Please select a recording first.',\n        timestamp: new Date().toISOString()\n    }]);\n    return;\n}\n\n// Delete the recording file\nconst recordingsDir = '/root/robot/waypoint-mcp-2/recordings';\nconst filePath = path.join(recordingsDir, selectedRecording + '.json');\n\ntry {\n    if (fs.existsSync(filePath)) {\n        fs.unlinkSync(filePath);\n        \n        const result = {\n            status: 'success',\n            command: 'delete_recording',\n            recording: selectedRecording,\n            output: `Recording '${selectedRecording}' deleted successfully`,\n            timestamp: new Date().toISOString()\n        };\n        \n        // Clear selected recording\n        flow.set('selected_recording', '');\n        \n        node.send([result, null]);\n        \n        // Auto-refresh the list\n        setTimeout(() => {\n            node.send([{ refresh_list: true }, null]);\n        }, 500);\n        \n    } else {\n        node.send([null, {\n            status: 'error',\n            error: `Recording '${selectedRecording}' not found`,\n            timestamp: new Date().toISOString()\n        }]);\n    }\n} catch (error) {\n    node.send([null, {\n        status: 'error',\n        error: `Failed to delete recording: ${error.message}`,\n        timestamp: new Date().toISOString()\n    }]);\n}",
+        "outputs": 2,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 460,
+        "wires": [
+            [
+                "delete_status_display",
+                "refresh_list_after_delete"
+            ],
+            [
+                "delete_error_display"
+            ]
+        ]
+    },
+    {
+        "id": "delete_status_display",
+        "type": "ui_text",
+        "z": "motion_recorder_tab",
+        "group": "ui_group_playback",
+        "order": 7,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Delete Status:",
+        "format": "{{msg.output}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 670,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "delete_error_display",
+        "type": "ui_text",
+        "z": "motion_recorder_tab",
+        "group": "ui_group_playback",
+        "order": 8,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Delete Error:",
+        "format": "{{msg.error}}",
+        "layout": "row-spread",
+        "className": "",
+        "x": 660,
+        "y": 480,
+        "wires": []
+    },
+    {
+        "id": "refresh_list_after_delete",
+        "type": "function",
+        "z": "motion_recorder_tab",
+        "name": "Refresh List After Delete",
+        "func": "if (msg.refresh_list) {\n    msg.payload = 'list_recordings';\n    return msg;\n}\nreturn null;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 700,
+        "y": 500,
+        "wires": [
+            [
+                "list_recordings_controller"
+            ]
+        ]
+    }
+] 

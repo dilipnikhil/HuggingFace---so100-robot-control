@@ -1,0 +1,368 @@
+[
+    {
+        "id": "1",
+        "type": "tab",
+        "label": "SO101 Robot Control",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "connect_button",
+        "type": "ui_button",
+        "z": "1",
+        "name": "",
+        "group": "robot_controls",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Connect Robot",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "green",
+        "icon": "",
+        "payload": "connect",
+        "payloadType": "str",
+        "topic": "robot_command",
+        "x": 100,
+        "y": 100,
+        "wires": [
+            [
+                "robot_controller"
+            ]
+        ]
+    },
+    {
+        "id": "disconnect_button",
+        "type": "ui_button",
+        "z": "1",
+        "name": "",
+        "group": "robot_controls",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Disconnect Robot",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "red",
+        "icon": "",
+        "payload": "disconnect",
+        "payloadType": "str",
+        "topic": "robot_command",
+        "x": 100,
+        "y": 160,
+        "wires": [
+            [
+                "robot_controller"
+            ]
+        ]
+    },
+    {
+        "id": "status_button",
+        "type": "ui_button",
+        "z": "1",
+        "name": "",
+        "group": "robot_controls",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Get Status",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "blue",
+        "icon": "",
+        "payload": "status",
+        "payloadType": "str",
+        "topic": "robot_command",
+        "x": 100,
+        "y": 220,
+        "wires": [
+            [
+                "robot_controller"
+            ]
+        ]
+    },
+    {
+        "id": "test_move_button",
+        "type": "ui_button",
+        "z": "1",
+        "name": "",
+        "group": "robot_movement",
+        "order": 1,
+        "width": 4,
+        "height": 1,
+        "passthru": false,
+        "label": "Test Small Movement",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "orange",
+        "icon": "",
+        "payload": "test",
+        "payloadType": "str",
+        "topic": "robot_command",
+        "x": 100,
+        "y": 320,
+        "wires": [
+            [
+                "robot_controller"
+            ]
+        ]
+    },
+    {
+        "id": "robot_controller",
+        "type": "exec",
+        "z": "1",
+        "command": "cd /root/robot/automate_robot && /root/ENTER/envs/robot/bin/python robot_controller.py",
+        "addpay": true,
+        "append": "",
+        "useSpawn": "false",
+        "timer": "",
+        "oldrc": false,
+        "name": "Robot Controller",
+        "x": 400,
+        "y": 200,
+        "wires": [
+            [
+                "parse_response"
+            ],
+            [
+                "error_handler"
+            ]
+        ]
+    },
+    {
+        "id": "parse_response",
+        "type": "function",
+        "z": "1",
+        "name": "Parse Response",
+        "func": "try {\n    if (typeof msg.payload === 'string') {\n        msg.payload = JSON.parse(msg.payload);\n    }\n    \n    // Set appropriate color based on response\n    if (msg.payload.error) {\n        msg.color = 'red';\n        msg.message = msg.payload.error;\n    } else {\n        msg.color = 'green';\n        msg.message = msg.payload.message || JSON.stringify(msg.payload, null, 2);\n    }\n    \n    return msg;\n} catch (e) {\n    msg.color = 'red';\n    msg.message = 'Failed to parse robot response: ' + e.message;\n    return msg;\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "x": 600,
+        "y": 200,
+        "wires": [
+            [
+                "status_display",
+                "log_output"
+            ]
+        ]
+    },
+    {
+        "id": "error_handler",
+        "type": "function",
+        "z": "1",
+        "name": "Error Handler",
+        "func": "msg.color = 'red';\nmsg.message = 'Command failed: ' + (msg.payload || 'Unknown error');\nnode.error('Command failed: ' + JSON.stringify(msg.payload));\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "x": 600,
+        "y": 280,
+        "wires": [
+            [
+                "status_display"
+            ]
+        ]
+    },
+    {
+        "id": "status_display",
+        "type": "ui_text",
+        "z": "1",
+        "group": "robot_status",
+        "order": 1,
+        "width": 6,
+        "height": 4,
+        "name": "",
+        "label": "Robot Status:",
+        "format": "{{msg.message}}",
+        "layout": "row-spread",
+        "x": 800,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "log_output",
+        "type": "debug",
+        "z": "1",
+        "name": "Robot Log",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 800,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "manual_move_slider_pan",
+        "type": "ui_slider",
+        "z": "1",
+        "name": "",
+        "label": "Shoulder Pan",
+        "tooltip": "",
+        "group": "manual_controls",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "passthru": true,
+        "outs": "end",
+        "topic": "shoulder_pan",
+        "min": -90,
+        "max": 90,
+        "step": 5,
+        "x": 100,
+        "y": 420,
+        "wires": [
+            [
+                "build_move_command"
+            ]
+        ]
+    },
+    {
+        "id": "manual_move_slider_lift",
+        "type": "ui_slider",
+        "z": "1",
+        "name": "",
+        "label": "Shoulder Lift", 
+        "tooltip": "",
+        "group": "manual_controls",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "passthru": true,
+        "outs": "end",
+        "topic": "shoulder_lift",
+        "min": -90,
+        "max": 90,
+        "step": 5,
+        "x": 100,
+        "y": 460,
+        "wires": [
+            [
+                "build_move_command"
+            ]
+        ]
+    },
+    {
+        "id": "manual_move_slider_elbow",
+        "type": "ui_slider",
+        "z": "1",
+        "name": "",
+        "label": "Elbow Flex",
+        "tooltip": "",
+        "group": "manual_controls",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "passthru": true,
+        "outs": "end",
+        "topic": "elbow_flex",
+        "min": -90,
+        "max": 90,
+        "step": 5,
+        "x": 100,
+        "y": 500,
+        "wires": [
+            [
+                "build_move_command"
+            ]
+        ]
+    },
+    {
+        "id": "build_move_command",
+        "type": "function",
+        "z": "1",
+        "name": "Build Move Command",
+        "func": "// Store slider values in flow context\nif (!flow.get('positions')) {\n    flow.set('positions', {});\n}\n\nvar positions = flow.get('positions');\npositions[msg.topic] = msg.payload;\nflow.set('positions', positions);\n\n// Create the move command\nmsg.payload = 'move';\nmsg.topic = 'robot_command';\nmsg.positions = JSON.stringify(positions);\n\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "x": 350,
+        "y": 460,
+        "wires": [
+            [
+                "manual_move_controller"
+            ]
+        ]
+    },
+    {
+        "id": "manual_move_controller",
+        "type": "exec",
+        "z": "1",
+        "command": "cd /root/robot/automate_robot && /root/ENTER/envs/robot/bin/python robot_controller.py move --positions",
+        "addpay": true,
+        "append": "msg.positions",
+        "useSpawn": "false",
+        "timer": "",
+        "oldrc": false,
+        "name": "Manual Move Controller",
+        "x": 600,
+        "y": 460,
+        "wires": [
+            [
+                "parse_response"
+            ],
+            [
+                "error_handler"
+            ]
+        ]
+    },
+    {
+        "id": "robot_controls",
+        "type": "ui_group",
+        "name": "Robot Controls",
+        "tab": "robot_dashboard",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "robot_movement",
+        "type": "ui_group",
+        "name": "Movement Tests",
+        "tab": "robot_dashboard",
+        "order": 2,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "robot_status",
+        "type": "ui_group",
+        "name": "Status",
+        "tab": "robot_dashboard",
+        "order": 3,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "manual_controls",
+        "type": "ui_group",
+        "name": "Manual Controls",
+        "tab": "robot_dashboard",
+        "order": 4,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "robot_dashboard",
+        "type": "ui_tab",
+        "name": "SO101 Robot Dashboard",
+        "icon": "dashboard",
+        "disabled": false,
+        "hidden": false
+    }
+] 

@@ -1,0 +1,270 @@
+[
+    {
+        "id": "main_tab",
+        "type": "tab",
+        "label": "SO101 Robot Control",
+        "disabled": false,
+        "info": "SO101 Robot Arm Control Dashboard"
+    },
+    {
+        "id": "connect_button",
+        "type": "ui_button",
+        "z": "main_tab",
+        "name": "Connect Button",
+        "group": "robot_controls",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Connect Robot",
+        "tooltip": "Connect to the SO101 robot arm",
+        "color": "white",
+        "bgcolor": "green",
+        "icon": "fa-plug",
+        "payload": "connect",
+        "payloadType": "str",
+        "topic": "robot_command",
+        "x": 120,
+        "y": 100,
+        "wires": [
+            [
+                "robot_controller"
+            ]
+        ]
+    },
+    {
+        "id": "disconnect_button",
+        "type": "ui_button",
+        "z": "main_tab",
+        "name": "Disconnect Button",
+        "group": "robot_controls",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Disconnect Robot",
+        "tooltip": "Disconnect from the SO101 robot arm",
+        "color": "white",
+        "bgcolor": "red",
+        "icon": "fa-power-off",
+        "payload": "disconnect",
+        "payloadType": "str",
+        "topic": "robot_command",
+        "x": 120,
+        "y": 140,
+        "wires": [
+            [
+                "robot_controller"
+            ]
+        ]
+    },
+    {
+        "id": "status_button",
+        "type": "ui_button",
+        "z": "main_tab",
+        "name": "Status Button",
+        "group": "robot_controls",
+        "order": 3,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Get Status",
+        "tooltip": "Check robot connection status",
+        "color": "white",
+        "bgcolor": "blue",
+        "icon": "fa-info-circle",
+        "payload": "status",
+        "payloadType": "str",
+        "topic": "robot_command",
+        "x": 120,
+        "y": 180,
+        "wires": [
+            [
+                "robot_controller"
+            ]
+        ]
+    },
+    {
+        "id": "test_move_button",
+        "type": "ui_button",
+        "z": "main_tab",
+        "name": "Test Movement Button",
+        "group": "robot_movement",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "🤖 Test Small Movement",
+        "tooltip": "Perform a small test movement to verify robot functionality",
+        "color": "white",
+        "bgcolor": "orange",
+        "icon": "fa-arrows",
+        "payload": "test",
+        "payloadType": "str",
+        "topic": "robot_command",
+        "x": 120,
+        "y": 250,
+        "wires": [
+            [
+                "robot_controller"
+            ]
+        ]
+    },
+    {
+        "id": "robot_controller",
+        "type": "exec",
+        "z": "main_tab",
+        "command": "/root/robot/automate_robot/start_robot_controller.sh",
+        "addpay": true,
+        "append": "",
+        "useSpawn": "false",
+        "timer": "",
+        "oldrc": false,
+        "name": "Robot Controller",
+        "x": 350,
+        "y": 160,
+        "wires": [
+            [
+                "parse_response"
+            ],
+            [
+                "error_handler"
+            ]
+        ]
+    },
+    {
+        "id": "parse_response",
+        "type": "function",
+        "z": "main_tab",
+        "name": "Parse Response",
+        "func": "try {\n    // Handle string responses\n    if (typeof msg.payload === 'string') {\n        // Try to parse as JSON\n        try {\n            msg.payload = JSON.parse(msg.payload);\n        } catch (e) {\n            // If not JSON, treat as plain text\n            msg.payload = { message: msg.payload };\n        }\n    }\n    \n    // Set display properties based on response\n    if (msg.payload.error) {\n        msg.color = 'red';\n        msg.message = '❌ Error: ' + msg.payload.error;\n        msg.statusType = 'error';\n    } else if (msg.payload.status === 'success') {\n        msg.color = 'green';\n        msg.message = '✅ ' + (msg.payload.message || 'Success');\n        msg.statusType = 'success';\n    } else if (msg.payload.status === 'already_connected') {\n        msg.color = 'yellow';\n        msg.message = '⚠️ ' + msg.payload.message;\n        msg.statusType = 'warning';\n    } else {\n        msg.color = 'blue';\n        msg.message = '📝 ' + (msg.payload.message || JSON.stringify(msg.payload, null, 2));\n        msg.statusType = 'info';\n    }\n    \n    // Add timestamp\n    msg.timestamp = new Date().toLocaleTimeString();\n    \n    return msg;\n} catch (e) {\n    msg.color = 'red';\n    msg.message = '❌ Failed to parse response: ' + e.message;\n    msg.statusType = 'error';\n    return msg;\n}",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "x": 550,
+        "y": 160,
+        "wires": [
+            [
+                "status_display",
+                "log_output"
+            ]
+        ]
+    },
+    {
+        "id": "error_handler",
+        "type": "function",
+        "z": "main_tab",
+        "name": "Error Handler",
+        "func": "let errorMsg = 'Unknown error';\n\nif (typeof msg.payload === 'string') {\n    errorMsg = msg.payload;\n} else if (msg.payload && msg.payload.message) {\n    errorMsg = msg.payload.message;\n} else if (msg.payload) {\n    errorMsg = JSON.stringify(msg.payload);\n}\n\nmsg.color = 'red';\nmsg.message = '🚨 Command failed: ' + errorMsg;\nmsg.statusType = 'error';\nmsg.timestamp = new Date().toLocaleTimeString();\n\n// Log the error for debugging\nnode.error('Robot controller error: ' + errorMsg, msg);\n\nreturn msg;",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "x": 550,
+        "y": 220,
+        "wires": [
+            [
+                "status_display"
+            ]
+        ]
+    },
+    {
+        "id": "status_display",
+        "type": "ui_text",
+        "z": "main_tab",
+        "group": "robot_status",
+        "order": 1,
+        "width": 12,
+        "height": 3,
+        "name": "Status Display",
+        "label": "Robot Status",
+        "format": "<div style='font-size: 14px; padding: 10px;'><strong>{{msg.timestamp}}</strong><br/>{{msg.message}}</div>",
+        "layout": "row-spread",
+        "x": 750,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "log_output",
+        "type": "debug",
+        "z": "main_tab",
+        "name": "Robot Debug Log",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 760,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "info_text",
+        "type": "ui_text",
+        "z": "main_tab",
+        "group": "instructions",
+        "order": 1,
+        "width": 12,
+        "height": 2,
+        "name": "Instructions",
+        "label": "Instructions",
+        "format": "<div style='background: #f5f5f5; padding: 10px; border-radius: 5px;'><strong>How to use:</strong><br/>1. First click 'Connect Robot' to establish connection<br/>2. Click 'Test Small Movement' to verify the robot is working<br/>3. Use 'Get Status' to check current robot state<br/>4. Click 'Disconnect Robot' when finished</div>",
+        "layout": "row-spread",
+        "x": 120,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "robot_controls",
+        "type": "ui_group",
+        "name": "Robot Controls",
+        "tab": "robot_dashboard",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "robot_movement",
+        "type": "ui_group",
+        "name": "Movement Tests",
+        "tab": "robot_dashboard",
+        "order": 2,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "robot_status",
+        "type": "ui_group",
+        "name": "Status Monitor",
+        "tab": "robot_dashboard",
+        "order": 3,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "instructions",
+        "type": "ui_group",
+        "name": "Instructions",
+        "tab": "robot_dashboard",
+        "order": 4,
+        "disp": true,
+        "width": "12",
+        "collapse": false
+    },
+    {
+        "id": "robot_dashboard",
+        "type": "ui_tab",
+        "name": "SO101 Robot Dashboard",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    }
+] 

@@ -1,0 +1,471 @@
+[
+    {
+        "id": "motion_tab",
+        "type": "tab",
+        "label": "Motion Recorder",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "ui_group_recording",
+        "type": "ui_group",
+        "name": "Recording Controls",
+        "tab": "ui_tab_motion",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "ui_group_playback",
+        "type": "ui_group",
+        "name": "Playback Controls",
+        "tab": "ui_tab_motion",
+        "order": 2,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "ui_tab_motion",
+        "type": "ui_tab",
+        "name": "Motion Control",
+        "icon": "dashboard",
+        "order": 1
+    },
+    {
+        "id": "start_recording",
+        "type": "ui_button",
+        "z": "motion_tab",
+        "name": "",
+        "group": "ui_group_recording",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "🔴 Start Recording",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "#ff6b6b",
+        "icon": "",
+        "payload": "start_recording",
+        "payloadType": "str",
+        "topic": "",
+        "x": 140,
+        "y": 80,
+        "wires": [
+            [
+                "exec_motion_command"
+            ]
+        ]
+    },
+    {
+        "id": "record_waypoint",
+        "type": "ui_button",
+        "z": "motion_tab",
+        "name": "",
+        "group": "ui_group_recording",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "📍 Record Waypoint",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "#4ecdc4",
+        "icon": "",
+        "payload": "record_waypoint",
+        "payloadType": "str",
+        "topic": "",
+        "x": 150,
+        "y": 120,
+        "wires": [
+            [
+                "exec_motion_command"
+            ]
+        ]
+    },
+    {
+        "id": "stop_recording",
+        "type": "ui_button",
+        "z": "motion_tab",
+        "name": "",
+        "group": "ui_group_recording",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "🛑 Stop Recording",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "#45b7d1",
+        "icon": "",
+        "payload": "stop_recording",
+        "payloadType": "str",
+        "topic": "",
+        "x": 140,
+        "y": 160,
+        "wires": [
+            [
+                "exec_motion_command"
+            ]
+        ]
+    },
+    {
+        "id": "recording_name",
+        "type": "ui_text_input",
+        "z": "motion_tab",
+        "name": "",
+        "label": "Recording Name",
+        "tooltip": "",
+        "group": "ui_group_recording",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "mode": "text",
+        "delay": 300,
+        "topic": "recording_name",
+        "x": 150,
+        "y": 200,
+        "wires": [
+            [
+                "store_name"
+            ]
+        ]
+    },
+    {
+        "id": "store_name",
+        "type": "change",
+        "z": "motion_tab",
+        "name": "Store Name",
+        "rules": [
+            {
+                "t": "set",
+                "p": "recording_name",
+                "pt": "flow",
+                "to": "payload",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 320,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "exec_motion_command",
+        "type": "exec",
+        "z": "motion_tab",
+        "command": "cd /root/robot/waypoint-mcp-2 && python3 motion_recorder_cli.py",
+        "addpay": true,
+        "append": "",
+        "useSpawn": "false",
+        "timer": "",
+        "oldrc": false,
+        "name": "Execute Motion Command",
+        "x": 380,
+        "y": 120,
+        "wires": [
+            [
+                "show_success"
+            ],
+            [
+                "show_error"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "show_success",
+        "type": "ui_text",
+        "z": "motion_tab",
+        "group": "ui_group_recording",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Status:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 580,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "show_error",
+        "type": "ui_text",
+        "z": "motion_tab",
+        "group": "ui_group_recording",
+        "order": 6,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Error:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 570,
+        "y": 140,
+        "wires": []
+    },
+    {
+        "id": "list_recordings",
+        "type": "ui_button",
+        "z": "motion_tab",
+        "name": "",
+        "group": "ui_group_playback",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "📁 List Recordings",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "#96ceb4",
+        "icon": "",
+        "payload": "list_recordings",
+        "payloadType": "str",
+        "topic": "",
+        "x": 150,
+        "y": 300,
+        "wires": [
+            [
+                "exec_list_command"
+            ]
+        ]
+    },
+    {
+        "id": "exec_list_command",
+        "type": "exec",
+        "z": "motion_tab",
+        "command": "cd /root/robot/waypoint-mcp-2 && python3 motion_recorder_cli.py list_recordings",
+        "addpay": false,
+        "append": "",
+        "useSpawn": "false",
+        "timer": "",
+        "oldrc": false,
+        "name": "List Recordings",
+        "x": 350,
+        "y": 300,
+        "wires": [
+            [
+                "show_recordings"
+            ],
+            [
+                "show_list_error"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "show_recordings",
+        "type": "ui_text",
+        "z": "motion_tab",
+        "group": "ui_group_playback",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Available Recordings:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 580,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "show_list_error",
+        "type": "ui_text",
+        "z": "motion_tab",
+        "group": "ui_group_playback",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "List Error:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 570,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "play_name_input",
+        "type": "ui_text_input",
+        "z": "motion_tab",
+        "name": "",
+        "label": "Recording to Play",
+        "tooltip": "",
+        "group": "ui_group_playback",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "passthru": true,
+        "mode": "text",
+        "delay": 300,
+        "topic": "play_name",
+        "x": 160,
+        "y": 380,
+        "wires": [
+            [
+                "store_play_name"
+            ]
+        ]
+    },
+    {
+        "id": "store_play_name",
+        "type": "change",
+        "z": "motion_tab",
+        "name": "Store Play Name",
+        "rules": [
+            {
+                "t": "set",
+                "p": "play_name",
+                "pt": "flow",
+                "to": "payload",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 350,
+        "y": 380,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "play_recording",
+        "type": "ui_button",
+        "z": "motion_tab",
+        "name": "",
+        "group": "ui_group_playback",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "passthru": false,
+        "label": "▶️ Play Recording",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "#28a745",
+        "icon": "",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "",
+        "x": 150,
+        "y": 420,
+        "wires": [
+            [
+                "build_play_command"
+            ]
+        ]
+    },
+    {
+        "id": "build_play_command",
+        "type": "function",
+        "z": "motion_tab",
+        "name": "Build Play Command",
+        "func": "var playName = flow.get('play_name');\nif (!playName) {\n    msg.payload = 'ERROR: No recording name entered';\n    return [null, msg];\n}\n\nmsg.payload = 'play_recording --name ' + playName;\nreturn [msg, null];",
+        "outputs": 2,
+        "noerr": 0,
+        "x": 360,
+        "y": 420,
+        "wires": [
+            [
+                "exec_play_command"
+            ],
+            [
+                "show_play_error"
+            ]
+        ]
+    },
+    {
+        "id": "exec_play_command",
+        "type": "exec",
+        "z": "motion_tab",
+        "command": "cd /root/robot/waypoint-mcp-2 && python3 motion_recorder_cli.py",
+        "addpay": true,
+        "append": "",
+        "useSpawn": "false",
+        "timer": "",
+        "oldrc": false,
+        "name": "Execute Play Command",
+        "x": 580,
+        "y": 400,
+        "wires": [
+            [
+                "show_play_success"
+            ],
+            [
+                "show_play_error"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "show_play_success",
+        "type": "ui_text",
+        "z": "motion_tab",
+        "group": "ui_group_playback",
+        "order": 6,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Playback Status:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 790,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "show_play_error",
+        "type": "ui_text",
+        "z": "motion_tab",
+        "group": "ui_group_playback",
+        "order": 7,
+        "width": 0,
+        "height": 0,
+        "name": "",
+        "label": "Playback Error:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 780,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "auto_list_startup",
+        "type": "inject",
+        "z": "motion_tab",
+        "name": "Auto List on Start",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 3,
+        "topic": "",
+        "payload": "list_recordings",
+        "payloadType": "str",
+        "x": 150,
+        "y": 260,
+        "wires": [
+            [
+                "exec_list_command"
+            ]
+        ]
+    }
+] 

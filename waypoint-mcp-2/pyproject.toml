@@ -1,0 +1,45 @@
+[project]
+name = "waypoint-mcp"
+version = "1.0.0"
+description = "MCP server for SO100 robot waypoint management and playback"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp[cli]>=1.1.2",
+    "pyserial>=3.5",
+    "typing-extensions>=4.5.0",
+]
+
+[[project.authors]]
+name = "Developer"
+email = "dev@example.com"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.21.0",
+    "black>=23.0.0",
+    "isort>=5.12.0",
+]
+
+[project.scripts]
+waypoint-mcp = "main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.black]
+line-length = 88
+target-version = ['py310']
+
+[tool.isort]
+profile = "black"
+multi_line_output = 3
+line_length = 88
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.0",
+    "pytest-asyncio>=1.0.0",
+]

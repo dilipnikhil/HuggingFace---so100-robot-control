@@ -1,0 +1,375 @@
+[
+    {
+        "id": "flow1",
+        "type": "tab",
+        "label": "Robot Motion Control",
+        "disabled": false,
+        "info": "Complete robot motion recording and playback system with 4 main workflows"
+    },
+    {
+        "id": "record_start",
+        "type": "inject",
+        "z": "flow1",
+        "name": "🎬 Start Recording (30s)",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "",
+        "topic": "",
+        "payload": "record",
+        "payloadType": "str",
+        "x": 180,
+        "y": 80,
+        "wires": [
+            [
+                "exec_record"
+            ]
+        ]
+    },
+    {
+        "id": "exec_record",
+        "type": "exec",
+        "z": "flow1",
+        "command": "cd /root/robot && python robot_motion_api.py --action record --duration 30 --file auto_recorded",
+        "addpay": false,
+        "append": "",
+        "useSpawn": "false",
+        "timer": "",
+        "winHide": false,
+        "oldrc": false,
+        "name": "Record Motion",
+        "x": 430,
+        "y": 80,
+        "wires": [
+            [
+                "debug_record"
+            ],
+            [
+                "debug_record"
+            ],
+            [
+                "status_record"
+            ]
+        ]
+    },
+    {
+        "id": "status_record",
+        "type": "function",
+        "z": "flow1",
+        "name": "Record Status",
+        "func": "msg.payload = 'Recording completed and saved as auto_recorded.json';\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 650,
+        "y": 80,
+        "wires": [
+            [
+                "debug_record"
+            ]
+        ]
+    },
+    {
+        "id": "replay_last",
+        "type": "inject",
+        "z": "flow1",
+        "name": "▶️ Replay Last Motion",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "",
+        "topic": "",
+        "payload": "replay",
+        "payloadType": "str",
+        "x": 180,
+        "y": 160,
+        "wires": [
+            [
+                "exec_replay"
+            ]
+        ]
+    },
+    {
+        "id": "exec_replay",
+        "type": "exec",
+        "z": "flow1",
+        "command": "cd /root/robot && python robot_motion_api.py --action replay --file motion_capture/auto_recorded.json --speed 0.2",
+        "addpay": false,
+        "append": "",
+        "useSpawn": false,
+        "timer": "",
+        "winHide": false,
+        "oldrc": false,
+        "name": "Replay Motion",
+        "x": 430,
+        "y": 160,
+        "wires": [
+            [
+                "debug_replay"
+            ],
+            [
+                "debug_replay"
+            ],
+            [
+                "debug_replay"
+            ]
+        ]
+    },
+    {
+        "id": "list_motions",
+        "type": "inject",
+        "z": "flow1",
+        "name": "📋 List All Motions",
+        "props": [
+            {
+                "p": "payload"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "topic": "",
+        "payload": "list",
+        "payloadType": "str",
+        "x": 170,
+        "y": 240,
+        "wires": [
+            [
+                "exec_list"
+            ]
+        ]
+    },
+    {
+        "id": "exec_list",
+        "type": "exec",
+        "z": "flow1",
+        "command": "cd /root/robot && python robot_motion_api.py --action list",
+        "addpay": false,
+        "append": "",
+        "useSpawn": false,
+        "timer": "",
+        "winHide": false,
+        "oldrc": false,
+        "name": "List Motions",
+        "x": 420,
+        "y": 240,
+        "wires": [
+            [
+                "parse_list"
+            ],
+            [
+                "debug_list"
+            ],
+            [
+                "debug_list"
+            ]
+        ]
+    },
+    {
+        "id": "parse_list",
+        "type": "function",
+        "z": "flow1",
+        "name": "Parse List",
+        "func": "let output = msg.payload;\nlet lines = output.split('\\n');\nlet motions = [];\n\nfor (let line of lines) {\n    if (line.includes('.json')) {\n        let match = line.match(/\\d+\\. (.+\\.json)/);\n        if (match) {\n            motions.push(match[1]);\n        }\n    }\n}\n\nmsg.motions = motions;\nmsg.payload = `Available motions: ${motions.join(', ')}`;\nreturn msg;",
+        "outputs": 1,
+        "x": 590,
+        "y": 240,
+        "wires": [
+            [
+                "debug_list"
+            ]
+        ]
+    },
+    {
+        "id": "load_motion_input",
+        "type": "inject",
+        "z": "flow1",
+        "name": "📂 Load Specific Motion",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "filename",
+                "v": "",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "topic": "",
+        "payload": "Enter filename in function node below",
+        "payloadType": "str",
+        "x": 190,
+        "y": 320,
+        "wires": [
+            [
+                "set_filename"
+            ]
+        ]
+    },
+    {
+        "id": "set_filename",
+        "type": "function",
+        "z": "flow1",
+        "name": "auto_recorded",
+        "func": "// EDIT THIS LINE to change the motion file to load:\nlet filename = 'test.json';  // Change this to your desired filename\n\n// Add .json if not present\nif (!filename.endsWith('.json')) {\n    filename += '.json';\n}\n\n// Add path if not present\nif (!filename.startsWith('motion_capture/')) {\n    filename = 'motion_capture/' + filename;\n}\n\nmsg.filename = filename;\nmsg.payload = filename;\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 410,
+        "y": 320,
+        "wires": [
+            [
+                "exec_load_replay"
+            ]
+        ]
+    },
+    {
+        "id": "exec_load_replay",
+        "type": "exec",
+        "z": "flow1",
+        "command": "cd /root/robot && python robot_motion_api.py --action load-replay --file",
+        "addpay": "payload",
+        "append": " --speed 0.2",
+        "useSpawn": "false",
+        "timer": "",
+        "winHide": false,
+        "oldrc": false,
+        "name": "Load & Replay",
+        "x": 610,
+        "y": 320,
+        "wires": [
+            [
+                "debug_load"
+            ],
+            [
+                "debug_load"
+            ],
+            [
+                "debug_load"
+            ]
+        ]
+    },
+    {
+        "id": "debug_record",
+        "type": "debug",
+        "z": "flow1",
+        "name": "Record Output",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 850,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "debug_replay",
+        "type": "debug",
+        "z": "flow1",
+        "name": "Replay Output",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 650,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "debug_list",
+        "type": "debug",
+        "z": "flow1",
+        "name": "List Output",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 780,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "debug_load",
+        "type": "debug",
+        "z": "flow1",
+        "name": "Load Output",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "x": 820,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "comment1",
+        "type": "comment",
+        "z": "flow1",
+        "name": "Workflow 1: Record Motion - Click to record 30 seconds of robot movement",
+        "info": "",
+        "x": 320,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "comment2",
+        "type": "comment",
+        "z": "flow1",
+        "name": "Workflow 2: Replay Last - Replay the most recently recorded motion",
+        "info": "",
+        "x": 310,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "comment3",
+        "type": "comment",
+        "z": "flow1",
+        "name": "Workflow 3: List Motions - Show all saved motion files",
+        "info": "",
+        "x": 280,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "comment4",
+        "type": "comment",
+        "z": "flow1",
+        "name": "Workflow 4: Load Specific - Edit filename in function node and replay",
+        "info": "",
+        "x": 320,
+        "y": 280,
+        "wires": []
+    }
+]
