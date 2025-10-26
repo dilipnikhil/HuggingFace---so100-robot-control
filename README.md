@@ -265,17 +265,6 @@ Adjust interpolation speed when replaying motions:
 recorder = MotionRecorder(robot, speed=0.2)  # 0.2 seconds between positions
 ```
 
-## 🛡️ Safety
-
-**⚠️ IMPORTANT SAFETY WARNINGS:**
-
-1. **Clear Workspace**: Always ensure the robot's workspace is clear before executing movements
-2. **Emergency Stop**: Keep the emergency stop button accessible at all times
-3. **Torque Control**: Robot torque is disabled during recording to allow manual movement
-4. **Joint Limits**: Verify joint positions are within safe ranges before execution
-5. **Supervision**: Never leave the robot operating unattended
-6. **Power Safety**: Ensure robot is properly powered and grounded
-
 ## 🐛 Troubleshooting
 
 ### Robot Not Connecting
@@ -362,6 +351,4 @@ This is a personal robotics project. Feel free to fork and adapt for your own SO
 ✅ Support for both follower and leader configurations  
 
 ---
-
-**Built with ❤️ for robotics experimentation and learning**
 
